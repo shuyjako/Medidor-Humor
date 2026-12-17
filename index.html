@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Medidor de Humor</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Humor">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="persona.jpg">
+<link rel="icon" href="persona.jpg">
+
 <style>
   body {
     font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -20,7 +28,6 @@
     box-sizing: border-box;
   }
 
-  /* Marco principal con borde de 7px */
   .contenedor {
     position: relative;
     width: 90vw;
@@ -39,21 +46,18 @@
     justify-content: center;
   }
 
-  /* Fondo 2 y rojo intenso con resplandor fuerte para Enfadada */
   .contenedor.modo-enfadada {
     background-image: url('fondo2.jpg');
     border-color: #ff002b;
     box-shadow: 0 0 42px rgba(255, 0, 43, 0.95), inset 0 0 22px rgba(255, 0, 43, 0.65);
   }
 
-  /* Fondo 1 y verde intenso con resplandor fuerte para Contenta */
   .contenedor.modo-contenta {
     background-image: url('fondo1.jpg');
     border-color: #00e640;
     box-shadow: 0 0 42px rgba(0, 230, 64, 0.95), inset 0 0 22px rgba(0, 230, 64, 0.65);
   }
 
-  /* Foto central: rellena todo el marco */
   #img-persona {
     position: absolute;
     inset: 0;
@@ -65,7 +69,6 @@
     transition: opacity 0.4s ease;
   }
 
-  /* Vídeo de Enfadada: recorte al 13% arriba y 13% abajo */
   #vid-enfadada {
     position: absolute;
     inset: 0;
@@ -79,7 +82,6 @@
     transition: opacity 0.4s ease;
   }
 
-  /* Vídeo de Contenta: al 77% dejando ver fondo1.jpg alrededor */
   #vid-contenta {
     position: absolute;
     inset: 0;
@@ -93,7 +95,6 @@
     transition: opacity 0.4s ease;
   }
 
-  /* Zona del control deslizante */
   .medidor-humor {
     width: 90vw;
     max-width: 380px;
@@ -138,7 +139,6 @@
     transform: scale(1.15);
   }
 
-  /* Barra con rojo intenso a la izquierda y verde intenso a la derecha */
   input[type=range] {
     -webkit-appearance: none;
     width: 100%;
@@ -150,7 +150,6 @@
     touch-action: none;
   }
 
-  /* Esfera brillante */
   input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
@@ -177,6 +176,10 @@
   <video id="vid-contenta" src="video-lleno.mp4" muted playsinline preload="auto"></video>
 </div>
 
+<!-- Archivos de música para cada estado -->
+<audio id="audio-enfadada" src="musica-enfadada.mp3" preload="auto"></audio>
+<audio id="audio-contenta" src="musica-contenta.mp3" preload="auto"></audio>
+
 <div class="medidor-humor">
   <div class="etiquetas">
     <span id="lbl-enfadada">« ENFADADA</span>
@@ -192,6 +195,9 @@
   const foto = document.getElementById('img-persona');
   const vidEnfadada = document.getElementById('vid-enfadada');
   const vidContenta = document.getElementById('vid-contenta');
+
+  const audioEnfadada = document.getElementById('audio-enfadada');
+  const audioContenta = document.getElementById('audio-contenta');
 
   const lblEnfadada = document.getElementById('lbl-enfadada');
   const lblNormal = document.getElementById('lbl-normal');
@@ -226,7 +232,7 @@
     }, 15);
   }
 
-  function reproducirConFundido(video, etiquetaActiva, claseMarco) {
+  function reproducirConFundido(video, audio, etiquetaActiva, claseMarco) {
     if (reproduciendo) return;
     reproduciendo = true;
     slider.disabled = true;
@@ -243,6 +249,10 @@
       velocidadCalculada = Math.min(Math.max(velocidadCalculada, 0.25), 8.0);
     }
 
+    // Inicia la música correspondiente
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+
     video.currentTime = 0;
     video.playbackRate = velocidadCalculada;
     video.style.zIndex = 6;
@@ -252,6 +262,10 @@
 
     video.onended = () => {
       video.style.opacity = 0;
+      
+      // Detiene la música al terminar el vídeo
+      audio.pause();
+      audio.currentTime = 0;
 
       setTimeout(() => {
         video.pause();
@@ -276,10 +290,10 @@
 
     if (val <= -75) {
       slider.value = -100;
-      reproducirConFundido(vidEnfadada, lblEnfadada, 'modo-enfadada');
+      reproducirConFundido(vidEnfadada, audioEnfadada, lblEnfadada, 'modo-enfadada');
     } else if (val >= 75) {
       slider.value = 100;
-      reproducirConFundido(vidContenta, lblContenta, 'modo-contenta');
+      reproducirConFundido(vidContenta, audioContenta, lblContenta, 'modo-contenta');
     }
   });
 
