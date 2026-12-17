@@ -176,7 +176,6 @@
   <video id="vid-contenta" src="video-lleno.mp4" muted playsinline preload="auto"></video>
 </div>
 
-<!-- Archivos de música para cada estado -->
 <audio id="audio-enfadada" src="musica-enfadada.mp3" preload="auto"></audio>
 <audio id="audio-contenta" src="musica-contenta.mp3" preload="auto"></audio>
 
@@ -205,6 +204,24 @@
 
   const duracionObjetivo = 7.5; 
   let reproduciendo = false;
+  let audioDesbloqueado = false;
+
+  // Desbloqueo obligatorio para Android WebView e iOS al primer toque
+  function desbloquearAudios() {
+    if (audioDesbloqueado) return;
+    [audioEnfadada, audioContenta].forEach(aud => {
+      aud.muted = true;
+      aud.play().then(() => {
+        aud.pause();
+        aud.currentTime = 0;
+        aud.muted = false;
+      }).catch(() => {});
+    });
+    audioDesbloqueado = true;
+  }
+
+  document.addEventListener('touchstart', desbloquearAudios, { once: true });
+  document.addEventListener('pointerdown', desbloquearAudios, { once: true });
 
   function actualizarColorLuz(val) {
     if (val < -20) {
@@ -249,9 +266,10 @@
       velocidadCalculada = Math.min(Math.max(velocidadCalculada, 0.25), 8.0);
     }
 
-    // Inicia la música correspondiente
+    audio.muted = false;
+    audio.volume = 1.0;
     audio.currentTime = 0;
-    audio.play().catch(() => {});
+    audio.play().catch(err => console.log('Error audio:', err));
 
     video.currentTime = 0;
     video.playbackRate = velocidadCalculada;
@@ -262,8 +280,6 @@
 
     video.onended = () => {
       video.style.opacity = 0;
-      
-      // Detiene la música al terminar el vídeo
       audio.pause();
       audio.currentTime = 0;
 
