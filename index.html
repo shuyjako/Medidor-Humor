@@ -176,9 +176,6 @@
   <video id="vid-contenta" src="video-lleno.mp4" muted playsinline preload="auto"></video>
 </div>
 
-<audio id="audio-enfadada" src="musica-enfadada.mp3" preload="auto"></audio>
-<audio id="audio-contenta" src="musica-contenta.mp3" preload="auto"></audio>
-
 <div class="medidor-humor">
   <div class="etiquetas">
     <span id="lbl-enfadada">« ENFADADA</span>
@@ -195,33 +192,59 @@
   const vidEnfadada = document.getElementById('vid-enfadada');
   const vidContenta = document.getElementById('vid-contenta');
 
-  const audioEnfadada = document.getElementById('audio-enfadada');
-  const audioContenta = document.getElementById('audio-contenta');
-
   const lblEnfadada = document.getElementById('lbl-enfadada');
   const lblNormal = document.getElementById('lbl-normal');
   const lblContenta = document.getElementById('lbl-contenta');
 
   const duracionObjetivo = 7.5; 
   let reproduciendo = false;
-  let audioDesbloqueado = false;
 
-  // Desbloqueo obligatorio para Android WebView e iOS al primer toque
-  function desbloquearAudios() {
-    if (audioDesbloqueado) return;
-    [audioEnfadada, audioContenta].forEach(aud => {
-      aud.muted = true;
-      aud.play().then(() => {
-        aud.pause();
-        aud.currentTime = 0;
-        aud.muted = false;
-      }).catch(() => {});
-    });
-    audioDesbloqueado = true;
+  // Motor Web Audio API (compatible con WebView de apps Android sin bloqueos)
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const audioCtx = new AudioCtx();
+  let bufferEnfadada = null;
+  let bufferContenta = null;
+  let fuenteActual = null;
+
+  // Descarga y decodifica los MP3 en memoria al abrir la app
+  async function cargarSonido(url) {
+    try {
+      const resp = await fetch(url);
+      const arrayBuffer = await resp.arrayBuffer();
+      return await audioCtx.decodeAudioData(arrayBuffer);
+    } catch (e) {
+      return null;
+    }
   }
 
-  document.addEventListener('touchstart', desbloquearAudios, { once: true });
-  document.addEventListener('pointerdown', desbloquearAudios, { once: true });
+  cargarSonido('musica-enfadada.mp3').then(buf => bufferEnfadada = buf);
+  cargarSonido('musica-contenta.mp3').then(buf => bufferContenta = buf);
+
+  // Activa el contexto de audio al primer toque
+  function activarAudioCtx() {
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+  document.addEventListener('touchstart', activarAudioCtx);
+  document.addEventListener('pointerdown', activarAudioCtx);
+
+  function reproducirBuffer(buffer) {
+    detenerAudio();
+    if (!buffer) return;
+    activarAudioCtx();
+    fuenteActual = audioCtx.createBufferSource();
+    fuenteActual.buffer = buffer;
+    fuenteActual.connect(audioCtx.destination);
+    fuenteActual.start(0);
+  }
+
+  function detenerAudio() {
+    if (fuenteActual) {
+      try { fuenteActual.stop(); } catch (e) {}
+      fuenteActual = null;
+    }
+  }
 
   function actualizarColorLuz(val) {
     if (val < -20) {
@@ -249,7 +272,7 @@
     }, 15);
   }
 
-  function reproducirConFundido(video, audio, etiquetaActiva, claseMarco) {
+  function reproducirConFundido(video, bufferAudio, etiquetaActiva, claseMarco) {
     if (reproduciendo) return;
     reproduciendo = true;
     slider.disabled = true;
@@ -266,10 +289,7 @@
       velocidadCalculada = Math.min(Math.max(velocidadCalculada, 0.25), 8.0);
     }
 
-    audio.muted = false;
-    audio.volume = 1.0;
-    audio.currentTime = 0;
-    audio.play().catch(err => console.log('Error audio:', err));
+    reproducirBuffer(bufferAudio);
 
     video.currentTime = 0;
     video.playbackRate = velocidadCalculada;
@@ -280,8 +300,7 @@
 
     video.onended = () => {
       video.style.opacity = 0;
-      audio.pause();
-      audio.currentTime = 0;
+      detenerAudio();
 
       setTimeout(() => {
         video.pause();
@@ -306,10 +325,10 @@
 
     if (val <= -75) {
       slider.value = -100;
-      reproducirConFundido(vidEnfadada, audioEnfadada, lblEnfadada, 'modo-enfadada');
+      reproducirConFundido(vidEnfadada, bufferEnfadada, lblEnfadada, 'modo-enfadada');
     } else if (val >= 75) {
       slider.value = 100;
-      reproducirConFundido(vidContenta, audioContenta, lblContenta, 'modo-contenta');
+      reproducirConFundido(vidContenta, bufferContenta, lblContenta, 'modo-contenta');
     }
   });
 
