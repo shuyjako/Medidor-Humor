@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Medidor de Humor</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    text-align: center;
+    background: radial-gradient(circle at center, #1e1e24 0%, #0d0d10 100%);
+    color: white;
+    margin: 0;
+    padding: 20px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    box-sizing: border-box;
+  }
+
+  /* Marco principal con borde de 7px */
+  .contenedor {
+    position: relative;
+    width: 90vw;
+    max-width: 380px;
+    height: 460px;
+    border-radius: 26px;
+    overflow: hidden;
+    background-color: #121216;
+    background-size: cover;
+    background-position: center;
+    border: 7px solid #2c2c35;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Fondo 2 y rojo intenso con resplandor fuerte para Enfadada */
+  .contenedor.modo-enfadada {
+    background-image: url('fondo2.jpg');
+    border-color: #ff002b;
+    box-shadow: 0 0 42px rgba(255, 0, 43, 0.95), inset 0 0 22px rgba(255, 0, 43, 0.65);
+  }
+
+  /* Fondo 1 y verde intenso con resplandor fuerte para Contenta */
+  .contenedor.modo-contenta {
+    background-image: url('fondo1.jpg');
+    border-color: #00e640;
+    box-shadow: 0 0 42px rgba(0, 230, 64, 0.95), inset 0 0 22px rgba(0, 230, 64, 0.65);
+  }
+
+  /* Foto central: rellena todo el marco */
+  #img-persona {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 5;
+    opacity: 1;
+    transition: opacity 0.4s ease;
+  }
+
+  /* Vídeo de Enfadada: recorte al 13% arriba y 13% abajo */
+  #vid-enfadada {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: transparent;
+    clip-path: inset(13% 0% 13% 0% round 18px);
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  /* Vídeo de Contenta: al 77% dejando ver fondo1.jpg alrededor */
+  #vid-contenta {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: transparent;
+    transform: scale(0.77);
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  /* Zona del control deslizante */
+  .medidor-humor {
+    width: 90vw;
+    max-width: 380px;
+    margin-top: 28px;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 18px 20px 22px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-sizing: border-box;
+  }
+
+  .etiquetas {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    margin-bottom: 16px;
+    color: #666;
+  }
+
+  .etiquetas span {
+    transition: all 0.25s ease;
+  }
+
+  #lbl-enfadada.activo {
+    color: #ff002b;
+    text-shadow: 0 0 14px rgba(255, 0, 43, 1);
+    transform: scale(1.15);
+  }
+
+  #lbl-normal.activo {
+    color: #00f2fe;
+    text-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+    transform: scale(1.1);
+  }
+
+  #lbl-contenta.activo {
+    color: #00e640;
+    text-shadow: 0 0 14px rgba(0, 230, 64, 1);
+    transform: scale(1.15);
+  }
+
+  /* Barra con rojo intenso a la izquierda y verde intenso a la derecha */
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff002b 0%, #2a2a35 50%, #00e640 100%);
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.8), 0 0 10px rgba(255,255,255,0.05);
+    outline: none;
+    touch-action: none;
+  }
+
+  /* Esfera brillante */
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, #d0d0dc 60%, #8a8a9e 100%);
+    border: 3px solid #121216;
+    box-shadow: 0 0 18px var(--glow-color, rgba(0, 242, 254, 0.8)), 0 4px 10px rgba(0,0,0,0.6);
+    cursor: grab;
+    transition: box-shadow 0.2s ease, transform 0.1s ease;
+  }
+
+  input[type=range]:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+  }
+</style>
+</head>
+<body>
+
+<div class="contenedor" id="marco">
+  <img id="img-persona" src="persona.jpg" alt="Normal">
+  <video id="vid-enfadada" src="video-hambre.mp4" muted playsinline preload="auto"></video>
+  <video id="vid-contenta" src="video-lleno.mp4" muted playsinline preload="auto"></video>
+</div>
+
+<div class="medidor-humor">
+  <div class="etiquetas">
+    <span id="lbl-enfadada">« ENFADADA</span>
+    <span id="lbl-normal" class="activo">NORMAL</span>
+    <span id="lbl-contenta">CONTENTA »</span>
+  </div>
+  <input type="range" min="-100" max="100" value="0" id="slider">
+</div>
+
+<script>
+  const slider = document.getElementById('slider');
+  const marco = document.getElementById('marco');
+  const foto = document.getElementById('img-persona');
+  const vidEnfadada = document.getElementById('vid-enfadada');
+  const vidContenta = document.getElementById('vid-contenta');
+
+  const lblEnfadada = document.getElementById('lbl-enfadada');
+  const lblNormal = document.getElementById('lbl-normal');
+  const lblContenta = document.getElementById('lbl-contenta');
+
+  const duracionObjetivo = 7.5; 
+  let reproduciendo = false;
+
+  function actualizarColorLuz(val) {
+    if (val < -20) {
+      slider.style.setProperty('--glow-color', 'rgba(255, 0, 43, 1)');
+    } else if (val > 20) {
+      slider.style.setProperty('--glow-color', 'rgba(0, 230, 64, 1)');
+    } else {
+      slider.style.setProperty('--glow-color', 'rgba(0, 242, 254, 0.8)');
+    }
+  }
+
+  function devolverCursorAlCentro() {
+    const paso = setInterval(() => {
+      let actual = parseInt(slider.value);
+      if (actual > 0) {
+        slider.value = Math.max(0, actual - 5);
+      } else if (actual < 0) {
+        slider.value = Math.min(0, actual + 5);
+      } else {
+        clearInterval(paso);
+        actualizarColorLuz(0);
+        slider.disabled = false;
+        reproduciendo = false;
+      }
+    }, 15);
+  }
+
+  function reproducirConFundido(video, etiquetaActiva, claseMarco) {
+    if (reproduciendo) return;
+    reproduciendo = true;
+    slider.disabled = true;
+
+    lblEnfadada.classList.remove('activo');
+    lblNormal.classList.remove('activo');
+    lblContenta.classList.remove('activo');
+    etiquetaActiva.classList.add('activo');
+    marco.classList.add(claseMarco);
+
+    let velocidadCalculada = 1.0;
+    if (video.duration && !isNaN(video.duration)) {
+      velocidadCalculada = video.duration / duracionObjetivo;
+      velocidadCalculada = Math.min(Math.max(velocidadCalculada, 0.25), 8.0);
+    }
+
+    video.currentTime = 0;
+    video.playbackRate = velocidadCalculada;
+    video.style.zIndex = 6;
+    video.style.opacity = 1;
+    foto.style.opacity = 0;
+    video.play();
+
+    video.onended = () => {
+      video.style.opacity = 0;
+
+      setTimeout(() => {
+        video.pause();
+        video.currentTime = 0;
+        video.style.zIndex = 2;
+        marco.classList.remove('modo-enfadada', 'modo-contenta');
+
+        foto.style.opacity = 1;
+        lblEnfadada.classList.remove('activo');
+        lblContenta.classList.remove('activo');
+        lblNormal.classList.add('activo');
+
+        devolverCursorAlCentro();
+      }, 450);
+    };
+  }
+
+  slider.addEventListener('input', () => {
+    if (reproduciendo) return;
+    const val = parseInt(slider.value);
+    actualizarColorLuz(val);
+
+    if (val <= -75) {
+      slider.value = -100;
+      reproducirConFundido(vidEnfadada, lblEnfadada, 'modo-enfadada');
+    } else if (val >= 75) {
+      slider.value = 100;
+      reproducirConFundido(vidContenta, lblContenta, 'modo-contenta');
+    }
+  });
+
+  slider.addEventListener('change', () => {
+    if (!reproduciendo) {
+      devolverCursorAlCentro();
+    }
+  });
+</script>
+
+</body>
+</html>
